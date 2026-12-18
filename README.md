@@ -125,7 +125,7 @@ The package's major version follows the contract's major version.
 | `mail` | The mail provider is reachable and accepts the credentials. No message is sent. | the transport of `mail.default` is not `log` or `array` |
 | `queue` | A worker processed the heartbeat job recently | the driver of the default queue connection is not `sync` or `null` |
 | `schedule` | `schedule:run` ran in the last 2 minutes | always (`true`); set `false` without cron |
-| `disk` | Used space of `storage_path()`: warning above 70 %, failure above 90 % | `proc_open` exists |
+| `disk` | Used space of `storage_path()`: warning above 80 %, failure above 90 % | `proc_open` exists |
 | `debug_mode` | `APP_DEBUG` is off | always (`true`) |
 | `environment` | The app runs in `HEALTH_EXPECTED_ENV` | always (`true`) |
 | `redis` | Redis answers | the cache store, the session or the default queue connection uses Redis |
