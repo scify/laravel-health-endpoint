@@ -182,8 +182,8 @@ describe('CheckRegistry', function (): void {
             $check = registeredCheck('disk');
 
             // Assert
-            expect(new ReflectionProperty(UsedDiskSpaceCheck::class, 'warningThreshold')->getValue($check))->toBe(80)
-                ->and(new ReflectionProperty(UsedDiskSpaceCheck::class, 'errorThreshold')->getValue($check))->toBe(90);
+            expect((new ReflectionProperty(UsedDiskSpaceCheck::class, 'warningThreshold'))->getValue($check))->toBe(80)
+                ->and((new ReflectionProperty(UsedDiskSpaceCheck::class, 'errorThreshold'))->getValue($check))->toBe(90);
         })->with(['package config' => [null], 'app config without disk options' => [[]]]);
 
         it("uses the package cache key for the schedule heartbeat, so it cannot collide with Spatie's", function (): void {
