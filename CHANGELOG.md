@@ -5,6 +5,8 @@ The major version follows the major version of the JSON contract (`schema_versio
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-18
+
 ### Added
 
 - README badges: Packagist version, CI status, Codecov coverage, PHP version, downloads and license.

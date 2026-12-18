@@ -28,7 +28,7 @@ function registeredCheck(string $name): Check {
 
 describe('CheckRegistry', function (): void {
     beforeEach(function (): void {
-        // An app like annotrAIn in production: Mailgun, database queue, file cache, database sessions, an error tracker.
+        // A typical production app: Mailgun, database queue, file cache, database sessions, an error tracker.
         config()->set('mail.default', 'mailgun');
         config()->set('mail.mailers.mailgun.transport', 'mailgun');
         config()->set('queue.default', 'database');
