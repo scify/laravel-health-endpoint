@@ -25,7 +25,9 @@ this repository.
 5. **Static analysis.** Fix the type when PHPStan reports an error. No `@phpstan-ignore`, no baseline, no inline
    `@var` overrides.
 6. **The agent skill.** `skills/laravel-health-endpoint` is a copy of the skill in the private `scify-agent-tools`
-   repository. Keep the two copies identical; see [CONTRIBUTING.md](CONTRIBUTING.md), "The agent skill".
+   repository (`scify-dev/skills/laravel-health-endpoint`). Every change to one copy must go into the other in the
+   same piece of work: open a pull request in both repositories. Before you commit, run `diff -r` against the other
+   copy; it must print nothing. See [CONTRIBUTING.md](CONTRIBUTING.md), "The agent skill".
 7. **Docs.** Write README, CONTRIBUTING and CHANGELOG text in ASD-STE100 Simplified Technical English, like the
    existing text. Add every user-visible change to `CHANGELOG.md` under a new version heading.
 8. **Releases.** Maintainers tag and release. Do not create or push tags.

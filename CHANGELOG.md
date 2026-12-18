@@ -15,6 +15,8 @@ Documentation and repository only. The package code does not change.
 ### Changed
 
 - The app test in the agent skill checks the major `schema_version` only. A MINOR package update no longer fails it.
+- The agent skill follows the private copy again: Laravel Vet is archived, so the skill no longer sends developers
+  through a Vet review, and recommends `/composer-harden` to remove it.
 
 ## [0.1.0] - 2026-11-09
 
