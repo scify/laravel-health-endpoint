@@ -37,8 +37,8 @@ Parse `$ARGUMENTS`:
    Override a check only with evidence (a file and a line, or a developer answer).
 3. **Respect the target repository.** Its `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md` and `tests/README.md` win over
    this skill's examples: Composer script names, test style, static analysis level, folders.
-4. **Supply-chain gates are the developer's decision.** Never bypass a Composer cooldown or a Vet review without a
-   clear yes (Phase 6, step 1).
+4. **Supply-chain gates are the developer's decision.** Never bypass a Composer cooldown without a clear yes
+   (Phase 6, step 1).
 5. **Report, do not fix, outside scope.** `TrustProxies`, server config (`expose_php`), dev tools in `require` and
    deploy steps outside the `.env` template are reported in the hand-over. Change them only when the developer asks.
 6. **No suppressions.** No `@phpstan-ignore`, no baseline entries, no skipped tests.
@@ -82,8 +82,8 @@ LOCAL drivers, whether a Sentry DSN is set, `proc_open`, `expose_php`, and the r
 
 **More evidence.** Collect with file and line:
 
-- `composer.json`: `config.policy.cooldown` (Composer cooldown), a `laravel/vet` dev dependency or a `vet.json`
-  (Vet trust gate), and dev tools in `require` instead of `require-dev` (`barryvdh/laravel-debugbar`,
+- `composer.json`: `config.policy.cooldown` (Composer cooldown), a `laravel/vet` dependency or a `vet.json`
+  (archived; see Phase 6, step 1), and dev tools in `require` instead of `require-dev` (`barryvdh/laravel-debugbar`,
   `fruitcake/laravel-debugbar`, `laravel/telescope`, `spatie/laravel-ignition`).
 - Spatie checks that the app already registers itself (`Health::checks(`). They keep working: the package keeps its
   own list and its own heartbeat cache keys.
@@ -135,7 +135,7 @@ Report:
 2. The checks that the package will register in production, from the Phase 2 answers, and the overrides with their
    evidence.
 3. Every file to create, change or delete (including an own implementation from Phase 1).
-4. The supply-chain gates that the install will meet (cooldown, Vet).
+4. The supply-chain gates that the install will meet (cooldown, and Vet when the app still has it).
 5. The deploy changes, and the warnings: `TrustProxies` with `'*'`, Mailgun sending key or IP allowlist, dev tools in
    `require`, a deploy without `--no-dev`, a deploy without `queue:restart` (or with it before `cache:clear`).
 6. The production steps for later (Phase 8).
@@ -155,14 +155,13 @@ Use `AskUserQuestion` to confirm the plan. If the current branch is the default 
    composer require "scify/laravel-health-endpoint:^0.1"
    ```
 
-   Two gates can stop it. Report each one and ask; never work around it:
+   A gate can stop it. Report it and ask; never work around it:
    - **Composer cooldown** ("still in the cooldown period"): a release younger than the cooldown is withheld. Offer a
      one-off `composer require "scify/laravel-health-endpoint:^0.1" --no-cooldown`, which skips only the cooldown.
      Never write `--no-cooldown` into a script or a CI file.
-   - **Laravel Vet** ("package is not trusted"): the review opens only when Composer runs interactively in a
-     terminal. Ask the developer to run `composer install` (or `ddev composer install`) in their own terminal and
-     trust the package there. Do not suggest `./vendor/bin/vet scify/laravel-health-endpoint`: it audits only what is
-     already in `vendor/`, and the blocked package is not there. The trust entry in `vet.json` belongs in the commit.
+   - **Laravel Vet** ("package is not trusted"), only in an app that still has it: Vet is archived. Recommend
+     `/composer-harden`, which offers to remove it. Until then, the developer trusts the package in an interactive
+     `composer install` in their own terminal.
 
    Then confirm the route and the heartbeats:
 
