@@ -155,7 +155,7 @@ final class CheckRegistry {
             'disk' => UsedDiskSpaceCheck::new()->name('disk')
                 // The default "." is the PHP working directory (public/ under PHP-FPM).
                 ->filesystemName($this->option('disk.path', storage_path()))
-                ->warnWhenUsedSpaceIsAbovePercentage(config()->integer('health-endpoint.options.disk.warn_above', 70))
+                ->warnWhenUsedSpaceIsAbovePercentage(config()->integer('health-endpoint.options.disk.warn_above', 80))
                 ->failWhenUsedSpaceIsAbovePercentage(config()->integer('health-endpoint.options.disk.fail_above', 90)),
             'debug_mode' => DebugModeCheck::new()->name('debug_mode'),
             'environment' => EnvironmentCheck::new()->name('environment')

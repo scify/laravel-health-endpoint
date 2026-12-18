@@ -5,8 +5,6 @@ The major version follows the major version of the JSON contract (`schema_versio
 
 ## [Unreleased]
 
-Documentation and repository only. The package code does not change.
-
 ### Added
 
 - README badges: Packagist version, CI status, Codecov coverage, PHP version, downloads and license.
@@ -14,6 +12,14 @@ Documentation and repository only. The package code does not change.
 
 ### Changed
 
+- The `disk` check warns above 80 % used space, not 70 %. The failure level stays at 90 %. An app that published the
+  full config keeps its own `warn_above`.
+- The agent skill takes the production values from the deploy's `.env` template, accepts "Don't know" for DevOps
+  questions and lists them in the hand-over, looks for a deploy in a separate `<repo>-deploy` repository, suggests
+  `checks.schedule => false` when the app schedules nothing, writes a small config file with only the overrides,
+  validates the response with a PHP JSON Schema validator, and sets `HEALTH_EXPECTED_ENV` from `.env.example`. Its
+  README section names no monitoring service, and the token hand-over gives commands without a clipboard tool.
+- The agent skill's detection script reports `expose_php_cli`: the CLI's setting, not the web server's.
 - The app test in the agent skill checks the major `schema_version` only. A MINOR package update no longer fails it.
 - The agent skill follows the private copy again: Laravel Vet is archived, so the skill no longer sends developers
   through a Vet review, and recommends `/composer-harden` to remove it.

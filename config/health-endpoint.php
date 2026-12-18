@@ -54,7 +54,7 @@ return [
         'disk' => [
             // null: storage_path().
             'path' => null,
-            'warn_above' => 70,
+            'warn_above' => 80,
             'fail_above' => 90,
         ],
 

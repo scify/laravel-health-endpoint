@@ -32,7 +32,7 @@ and remove the steps that do not apply.
 ````markdown
 ## Health endpoint
 
-`GET /health` runs the dependency checks live and returns JSON for the SciFY monitoring app. It comes from the package
+`GET /health` runs the dependency checks live and returns JSON for a monitoring service. It comes from the package
 [scify/laravel-health-endpoint](https://github.com/scify/laravel-health-endpoint), whose README lists the checks and
 options. `/up` stays the unauthenticated liveness probe.
 
@@ -67,7 +67,18 @@ options. `/up` stays the unauthenticated liveness probe.
 
 Give the developer these steps, in order:
 
-1. Generate the token (`openssl rand -hex 32`) and store it as a secret, one per environment.
+1. Generate the token and store it, one per environment, in two places: where the deploy reads its secrets, and
+   where the monitor reads its tokens. Nobody needs to see the token. With GitHub secrets, generate it into a shell
+   variable, store it, then clear the variable. Replace `<deploy-repo>` and `<environment>`:
+
+   ```bash
+   token="$(openssl rand -hex 32)"
+   printf '%s' "$token" | gh secret set HEALTH_TOKEN --repo <deploy-repo> --env <environment>
+   ```
+
+   Then store the same `$token` in the monitor's secret store, following your organisation's convention, and run
+   `unset token`. An environment secret reaches only a job that declares `environment: <environment>`. These
+   commands work on Linux and macOS: no clipboard tool is needed.
 2. Deploy.
 3. Add the cron entry for `schedule:run`, as the user of PHP-FPM and the worker, if it does not exist. The cron user
    matters: files that root creates in `storage/` (for example the daily log) become unwritable for the app.

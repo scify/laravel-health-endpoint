@@ -72,5 +72,8 @@ describe('GET /health', function (): void {
 });
 ```
 
+The third test calls `CheckRegistry`, which the package README says can still change before 1.0. A 0.x update can
+then break this test, not the endpoint: read the package CHANGELOG and adapt the test.
+
 With PHPUnit instead of Pest, write the same three cases as `test_…` methods. A feature test with `RefreshDatabase`
 fits most SciFY apps; the first two cases need the database only for the `database` check.

@@ -46,6 +46,7 @@ echo json_encode([
         'mailgun_endpoint' => config('services.mailgun.endpoint'),
     ],
     'proc_open_available' => function_exists('proc_open'),
-    'expose_php' => ini_get('expose_php'),
+    // The CLI's setting only: it says nothing about PHP-FPM or production.
+    'expose_php_cli' => ini_get('expose_php'),
     'health_like_routes' => $healthRoutes,
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;

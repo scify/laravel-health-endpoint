@@ -9,6 +9,7 @@ use SciFY\LaravelHealthEndpoint\Tests\Fixtures\ScriptedCheck;
 use SciFY\LaravelHealthEndpoint\Tests\Fixtures\ScriptedProbe;
 use Spatie\Health\Checks\Check;
 use Spatie\Health\Checks\Checks\ScheduleCheck;
+use Spatie\Health\Checks\Checks\UsedDiskSpaceCheck;
 
 /**
  * @return list<string>
@@ -170,6 +171,20 @@ describe('CheckRegistry', function (): void {
             // Assert
             expect($result->meta['expected'])->toBe('production');
         });
+
+        it('warns above 80 % disk use by default, also without disk options in the app config', function (?array $disk): void {
+            // Arrange: null keeps the package config; [] is an app config without disk options.
+            if ($disk !== null) {
+                config()->set('health-endpoint.options.disk', $disk);
+            }
+
+            // Act
+            $check = registeredCheck('disk');
+
+            // Assert
+            expect((new ReflectionProperty(UsedDiskSpaceCheck::class, 'warningThreshold'))->getValue($check))->toBe(80)
+                ->and((new ReflectionProperty(UsedDiskSpaceCheck::class, 'errorThreshold'))->getValue($check))->toBe(90);
+        })->with(['package config' => [null], 'app config without disk options' => [[]]]);
 
         it("uses the package cache key for the schedule heartbeat, so it cannot collide with Spatie's", function (): void {
             // Act

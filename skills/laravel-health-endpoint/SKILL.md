@@ -9,7 +9,7 @@ allowed-tools: Bash, Read, Edit, Write, Glob, Grep, AskUserQuestion
 
 # Add the SciFY `/health` endpoint
 
-**Last updated:** 2026-11-09
+**Last updated:** 2026-12-18
 
 Install [scify/laravel-health-endpoint](https://github.com/scify/laravel-health-endpoint) in the Laravel app in the
 current working directory. The package provides the route, the token gate, the rate limiters, the checks, the
@@ -68,8 +68,9 @@ ddev exec php < "${CLAUDE_SKILL_DIR}/scripts/detect.php"
 ```
 
 The script prints the PHP and Laravel versions, whether the package or `spatie/laravel-health` is installed, the
-LOCAL drivers, whether a Sentry DSN is set, `proc_open`, `expose_php`, and the routes that contain `health` or are
-`/up`. It prints no secrets.
+LOCAL drivers, whether a Sentry DSN is set, `proc_open`, `expose_php_cli`, and the routes that contain `health` or are
+`/up`. It prints no secrets. `expose_php_cli` is the CLI's setting: it says nothing about the local web server or
+production. Do not report it as a finding.
 
 **Stop conditions.** Stop and report if any of these is true:
 
@@ -91,25 +92,52 @@ LOCAL drivers, whether a Sentry DSN is set, `proc_open`, `expose_php`, and the r
   client can then avoid the per-IP limit with `X-Forwarded-For` (the global limit still applies).
 - The deploy: `.github/workflows/*deploy*`, deploy scripts, and an `.env` template that the deploy renders (for
   example `.github/templates/.env.j2`). Note whether it runs `composer install --no-dev`, and whether it runs
-  `php artisan queue:restart` after `cache:clear`.
+  `php artisan queue:restart` after `cache:clear`. When the app's repository has no deploy, the deploy can live in a
+  separate repository. On GitHub, look for one with the usual name, and ask the developer when there is none:
+
+  ```bash
+  gh repo view "$(gh repo view --json nameWithOwner --jq .nameWithOwner)-deploy" --json nameWithOwner --jq .nameWithOwner 2>/dev/null || echo "no <repo>-deploy repository"
+  ```
+
+  Read that repository's workflows and `.env` template too (clone it only with the developer's yes).
+- The values of the deploy's `.env` template: `MAIL_MAILER`, `QUEUE_CONNECTION`, `CACHE_STORE`, `SESSION_DRIVER`
+  and `SENTRY_LARAVEL_DSN`. They are production's, where the script's values are local.
+- Whether the app schedules anything of its own: `Schedule::` calls in `routes/console.php`, `withSchedule(` in
+  `bootstrap/app.php`, and `schedule(` in `app/Console/Kernel.php`. Run `php artisan schedule:list` before the install
+  only when the search is unclear.
 - The project's Composer scripts (SciFY convention: `lint:check`, `lint:fix`, `analyse`, `test`) and test runner.
 
 ## Phase 2: Confirm the production values
 
 The script shows local values. Production often differs (an app can use `smtp` locally and Mailgun in production).
-Ask ONE combined `AskUserQuestion`, with the detected values as the first option of each question:
+Take each first option from the deploy's `.env` template when Phase 1 found one, and from the script only when there
+is no template. Say which source each value comes from. Skip a question when the template answers it and the
+developer has no reason to doubt it.
+
+Some answers are DevOps facts that a developer may not know. Offer "Don't know" for each one; it is a normal answer.
+Then keep `'auto'`, and list the question in the hand-over for DevOps to confirm. The first production call often
+answers it.
+
+Ask ONE combined `AskUserQuestion`, with the first options chosen as above:
 
 1. Production mail driver (`MAIL_MAILER`): the detected value, `mailgun`, `smtp`, or "no mail".
 2. Production queue: the detected connection and its driver, "sync / no worker", or another driver.
 3. Production cache store and session driver (they decide the `redis` check).
-4. Does production run `schedule:run` from cron (or `schedule:work` under Supervisor)? Yes, "Not yet, add it", or
-   "No scheduler at all".
+4. Does production run `schedule:run` from cron (or `schedule:work` under Supervisor)? Yes, "Not yet, add it",
+   "No scheduler at all", or "Don't know". When Phase 1 found nothing that the app schedules, say so in the question:
+   cron would then exist only to feed the heartbeat, and "No scheduler at all" (`checks.schedule => false`) is the
+   simpler choice.
 
 If the answer to 1 is `mailgun`, ask a second `AskUserQuestion` with two questions:
 
-- Key type: account API key (can read the domains API: the default probe) or domain sending key (needs
-  `HEALTH_MAILGUN_PROBE=smtp` and SMTP credentials as secrets).
-- Is Mailgun IP Access Management on? If yes, `mail` reports `failed` locally and in staging. That is expected.
+- Key type: account API key (can read the domains API: the default probe), domain sending key (needs
+  `HEALTH_MAILGUN_PROBE=smtp` and SMTP credentials as secrets), or "Don't know".
+- Is Mailgun IP Access Management on? Yes, no, or "Don't know". If yes, `mail` reports `failed` locally and in
+  staging. That is expected.
+
+With the default probe, a sending key and an IP outside the allowlist give the same 401 ("Rejected"). To tell them
+apart after the first production call: a sending key fails from every IP; an allowlist failure passes from an allowed
+IP. A sending key with the `smtp` probe gives the check less power than an account API key.
 
 Do not ask again for values these answers already cover.
 
@@ -125,7 +153,9 @@ config, so most apps need no override at all. Set an override only for these cas
 | A DSN host that is not GlitchTip or self-hosted Sentry (for example sentry.io) | Keep `'auto'`, but tell the developer that the package's error tracker probe is tested with GlitchTip only. |
 | A service that the app depends on and the package does not check | Offer an `extra_checks` entry (a probe with a severity), following the package README, "Adding checks". Do not invent one. |
 
-Without an override, the app needs no `config/health-endpoint.php`.
+Without an override, the app needs no `config/health-endpoint.php`. With one, write a small file with only the
+overridden keys (Phase 6, step 2). The package uses the app's value only for the checks that the app's config names;
+every other check keeps the package default.
 
 ## Phase 4: Plan
 
@@ -172,11 +202,24 @@ Use `AskUserQuestion` to confirm the plan. If the current branch is the default 
 
    `GET /health` (name `health-endpoint`) must exist, and the schedule must list `health-endpoint:schedule-heartbeat`
    (and `health-endpoint:queue-heartbeat` when the app has a queue worker).
-2. **Overrides.** Only when Phase 3 found one: publish the config, then change only those keys.
+2. **Overrides.** Only when Phase 3 found one: write `config/health-endpoint.php` with only the overridden keys. Do not
+   publish the full config: a full copy pins every default, and later package defaults no longer reach the app.
+   Example for an app without a scheduler:
 
-   ```bash
-   php artisan vendor:publish --tag=health-endpoint-config
+   ```php
+   <?php
+
+   declare(strict_types=1);
+
+   return [
+       // No scheduler in production: the app schedules nothing of its own.
+       'checks' => [
+           'schedule' => false,
+       ],
+   ];
    ```
+
+   The app test (step 6) must fail when the override is removed.
 
 3. **Remove an own implementation** when Phase 1 found one and the developer agreed: its route file and route
    registration, controller, middleware, provider (and its line in `bootstrap/providers.php`), rate limiters, Spatie
@@ -186,8 +229,11 @@ Use `AskUserQuestion` to confirm the plan. If the current branch is the default 
    ```dotenv
    # /health endpoint. Empty token disables the endpoint (404).
    HEALTH_TOKEN=
-   HEALTH_EXPECTED_ENV=production
+   HEALTH_EXPECTED_ENV=local
    ```
+
+   Use the `APP_ENV` value of `.env.example` for `HEALTH_EXPECTED_ENV` (often `local`). The deploy's `.env` template
+   carries production's value.
 
    For the Mailgun `smtp` probe, also `HEALTH_MAILGUN_PROBE=smtp`, `HEALTH_MAILGUN_SMTP_USERNAME=` and
    `HEALTH_MAILGUN_SMTP_PASSWORD=`. Never write a real token into a tracked file.
@@ -223,12 +269,21 @@ Use `AskUserQuestion` to confirm the plan. If the current branch is the default 
    Expect 404 without the token, and 200 or 503 with it. Stop the server afterwards. Locally, `schedule` and `queue`
    report "No heartbeat yet" until `php artisan schedule:run` has run (and a worker for `queue`); a local mail
    server or a Mailgun IP allowlist can make `mail` fail. These are local, not package, failures.
-3. Validate the body against the package's schema if a validator is available. Do not install one without asking:
+3. Validate the body against the package's schema with a PHP validator that the app already has. Check for one, and
+   do not install one without asking:
 
    ```bash
-   python3 -c 'import json,sys,jsonschema; jsonschema.validate(json.load(open(sys.argv[1])), json.load(open(sys.argv[2]))); print("schema ok")' health.local.json vendor/scify/laravel-health-endpoint/resources/schema/health-response.schema.json
-   rm health.local.json
+   ls -d vendor/opis/json-schema vendor/justinrainbow/json-schema 2>/dev/null || echo "no JSON Schema validator in vendor/"
    ```
+
+   With `opis/json-schema`, use this command as-is (prefix `php` like the other commands):
+
+   ```bash
+   php -r 'require "vendor/autoload.php"; $r = (new Opis\JsonSchema\Validator)->validate(json_decode(file_get_contents("health.local.json")), file_get_contents("vendor/scify/laravel-health-endpoint/resources/schema/health-response.schema.json")); echo $r->isValid() ? "schema ok" : "schema FAILED", PHP_EOL;'
+   ```
+
+   With no validator, skip this step and say so in the hand-over. The app test (step 6) checks the main fields. Then
+   remove the file: `rm health.local.json`.
 
 4. When the app replaces an own implementation: compare the old and the new response in the same environment
    (record the old one before Phase 6, step 3). Expect the same check names, order, statuses and `meta` keys.
@@ -240,5 +295,7 @@ Report:
 - The checks that production will register, the overrides, and the files created, changed and deleted.
 - The check, test and schema results.
 - The warnings from Phase 4 that still apply.
+- Every question answered "Don't know", as a list for DevOps to confirm, with what the first production call shows
+  for each one.
 - The production steps from [references/production.md](references/production.md), "After the deploy", in order.
 - The current branch. Do not commit, push or open a pull request unless the developer asks.
