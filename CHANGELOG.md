@@ -5,6 +5,14 @@ The major version follows the major version of the JSON contract (`schema_versio
 
 ## [Unreleased]
 
+### Changed
+
+- Repository only: the security workflow calls `scify/.github` v0.3.2, pinned by commit SHA, with
+  `composer-library: true`. `composer.json` requires Composer 2.11 for development and sets
+  `policy.abandoned.audit: fail`. It sets no cooldown: CI resolves fresh on every run, and a cooldown would block it
+  whenever a security fix is newer than the period. These settings apply only to this repository, not to the apps
+  that install the package. Dependabot opens version updates for the GitHub Actions pins.
+
 ## [0.2.0] - 2026-12-18
 
 ### Added
