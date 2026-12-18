@@ -22,6 +22,7 @@ updates:
       day: monday
       time: '06:00'
       timezone: Etc/UTC
+    # Version updates move the SHA pins to new releases, in one grouped pull request.
     open-pull-requests-limit: 5
     cooldown:
       default-days: 7
@@ -52,11 +53,18 @@ updates:
       day: monday
       time: '06:00'
       timezone: Etc/UTC
-    open-pull-requests-limit: 0
+    # Version updates move the SHA pins to new releases, in one grouped pull request.
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
     labels:
       - dependencies
       - github-actions
     groups:
+      github-actions:
+        applies-to: version-updates
+        patterns:
+          - '*'
       github-actions-security:
         applies-to: security-updates
         patterns:
